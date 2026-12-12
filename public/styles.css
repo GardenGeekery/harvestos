@@ -1,0 +1,58 @@
+:root{--ink:#1c2b1e;--muted:#5b6f5e;--green:#2f6b34;--green-bright:#3e8a47;--paper:#fbfbf7;--soft:#eef4e9;--line:#d9e4d2;--amber:#9a6b00;--amber-bg:#fff6dd;--red:#b3261e;--red-bg:#fdf0ef}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+a{color:var(--green)}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px 14px;z-index:20;border:2px solid var(--green)}
+:focus-visible{outline:3px solid var(--green-bright);outline-offset:2px}
+.site-header{display:flex;align-items:center;justify-content:space-between;max-width:1080px;margin:auto;padding:20px 24px;flex-wrap:wrap;gap:12px}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.5px;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:10px}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--green);color:#fff;font-weight:800}
+.brand-accent{color:var(--green-bright)}
+nav{display:flex;gap:24px;font-size:14px;font-weight:600;flex-wrap:wrap}nav a{text-decoration:none;color:var(--muted)}nav a:hover{color:var(--green)}
+main{max-width:1080px;margin:auto;padding:0 24px}
+.hero{padding:48px 0 8px;max-width:780px}
+.eyebrow{color:var(--green);font-weight:800;font-size:12px;letter-spacing:2px}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.05;letter-spacing:-2px;margin:14px 0 16px}
+.lead{color:var(--muted);font-size:17px;max-width:640px}
+.zone-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.zone-row label{font-weight:700}
+select,input[type="date"],input[type="number"],input[type="text"]{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.hint{color:var(--muted);font-size:13px}
+.section{padding:52px 0;border-top:1px solid var(--line)}
+.section h2{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;margin:0 0 16px}
+.section h3.sub{margin:26px 0 10px;font-size:18px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--green);background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer}
+.chip:hover{background:var(--green);color:#fff}
+.attention-row{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:8px;flex-wrap:wrap}
+.add-form{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+.add-form label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}
+.add-form button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;cursor:pointer}
+.add-form button:hover{background:var(--green-bright)}
+.plantings{display:grid;gap:14px}
+.planting-card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:#fff}
+.planting-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.planting-head h3{margin:0;font-size:19px}
+.pill{font-size:12px;font-weight:800;letter-spacing:.4px;padding:4px 11px;border-radius:999px;background:var(--soft);color:var(--green)}
+.pill-harvest{background:var(--green);color:#fff}
+.pill-past{background:var(--amber-bg);color:var(--amber)}
+.pill-germinating{background:#e8eff7;color:#33526e}
+.harvest-list{margin:10px 0;padding-left:18px}
+.mini{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:13px}
+.mini:hover{border-color:var(--green);color:var(--green)}
+.mini.danger:hover{border-color:var(--red);color:var(--red)}
+.primary-mini{background:var(--green);color:#fff;border-color:var(--green)}
+.planting-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.harvest-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.harvest-form input[type="number"]{width:110px}
+.data-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.tool-btn{border:1.5px solid var(--green);background:#fff;color:var(--green);border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:14px}
+.tool-btn:hover{background:var(--green);color:#fff}
+.calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:20px}
+.month-card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.month-card.current{border-color:var(--green);box-shadow:0 0 0 2px var(--soft)}
+.month-card h3{margin:0 0 8px;font-size:16px}
+.cal-label{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--green);margin:10px 0 4px}
+.cal-list{margin:0;padding-left:18px;font-size:14px}
+footer{max-width:1080px;margin:auto;padding:32px 24px 56px;border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:13px}
+@media(max-width:640px){.add-form{flex-direction:column;align-items:stretch}.add-form button{width:100%}.harvest-form>*{flex:1 1 40%}}
+@media print{.site-header,nav,.data-tools,.add-form,.planting-actions,.harvest-form{display:none!important}body{background:#fff}}

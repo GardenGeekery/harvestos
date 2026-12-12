@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1e3a24">
+<meta name="description" content="HarvestOS is a free, local-first garden planner and journal: USDA-zone planting calendar, planting log with harvest estimates, and yield tracking. Your garden data stays on your device — never locked behind a subscription.">
+<title>HarvestOS — Garden Planner &amp; Journal</title>
+<link rel="canonical" href="https://harvestos.app/">
+<meta property="og:title" content="HarvestOS — Garden Planner & Journal">
+<meta property="og:description" content="Plan by your frost dates, log plantings, track harvests. Free forever on this device — your data is yours.">
+<meta property="og:url" content="https://harvestos.app/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://harvestos.app/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://harvestos.app/#website","name":"HarvestOS","url":"https://harvestos.app/","description":"Free local-first garden planner and journal with USDA-zone planting calendar and harvest tracking."},{"@type":"WebApplication","name":"HarvestOS Garden Planner","url":"https://harvestos.app/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <a class="brand" href="#top" aria-label="HarvestOS home"><span class="brand-mark" aria-hidden="true">H</span>Harvest<span class="brand-accent">OS</span></a>
+  <nav aria-label="Main navigation">
+    <a href="#now">Plant now</a><a href="#calendar">Calendar</a><a href="#garden">My garden</a><a href="#crops">Crops</a>
+  </nav>
+</header>
+<main id="main">
+  <section class="hero" id="top">
+    <p class="eyebrow">FREE GARDEN PLANNER &amp; JOURNAL</p>
+    <h1>Plan by frost dates.<br>Harvest on time.</h1>
+    <p class="lead">A planting calendar anchored to <strong>your</strong> average frost dates, a journal for what you actually planted, and harvest estimates that update as your garden grows. No account, no subscription lock-in — your garden lives on this device, exportable anytime.</p>
+    <div class="zone-row">
+      <label for="zoneSelect">Your USDA hardiness zone</label>
+      <select id="zoneSelect" aria-label="USDA hardiness zone"></select>
+      <span class="hint">Not sure? <a href="https://planthardiness.ars.usda.gov/" target="_blank" rel="noopener">USDA zone map ↗</a></span>
+    </div>
+  </section>
+
+  <section id="now" class="section">
+    <h2 id="nowTitle">Plant now</h2>
+    <div id="sowNow" class="chips" aria-live="polite"></div>
+    <h3 class="sub">Needs picking</h3>
+    <div id="attention" aria-live="polite"></div>
+  </section>
+
+  <section id="garden" class="section">
+    <h2>My garden</h2>
+    <form id="addForm" class="add-form">
+      <div>
+        <label for="newCrop">Crop</label>
+        <select id="newCrop" required></select>
+      </div>
+      <div>
+        <label for="newDate">Date planted</label>
+        <input id="newDate" type="date" required>
+      </div>
+      <div>
+        <label for="newBed">Bed / spot <span class="muted">(optional)</span></label>
+        <input id="newBed" type="text" maxlength="40" placeholder="e.g. raised bed 2">
+      </div>
+      <button type="submit">Add planting</button>
+    </form>
+    <p id="gardenEmpty" class="muted">Nothing planted yet. Add your first crop above — or tap a “plant now” chip. Germination and harvest windows will be estimated from typical days-to-harvest.</p>
+    <div id="plantingsList" class="plantings"></div>
+    <div class="data-tools">
+      <button type="button" id="exportBtn" class="tool-btn">Export my garden (JSON)</button>
+      <label class="tool-btn file-label" for="importFile">Import garden file</label>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <span id="importNote" role="status" aria-live="polite"></span>
+    </div>
+    <p class="muted small">Everything is stored only in this browser (localStorage). Export regularly to back up — clearing site data erases the garden. Dates are planning estimates from frost averages and typical crop timing; your microclimate wins.</p>
+  </section>
+
+  <section id="calendar" class="section">
+    <h2>Planting calendar</h2>
+    <p class="muted">Sowing windows derived from your zone's average frost dates. Tender crops (tomato, pepper…) go out after last frost; hardy ones can precede it. Zones 12–13 run mild winters — windows shift earlier, some crops run year-round.</p>
+    <div id="calendarGrid" class="calendar-grid"></div>
+  </section>
+
+  <section id="crops" class="section">
+    <h2>How estimates work</h2>
+    <p>Each crop carries a sowing window relative to average last frost (e.g. “2 weeks after last frost”), germination days, and days-to-harvest ranges from standard seed-packet practice. Your zone's frost anchors convert those into real dates. Garlic is the exception: planted in autumn, weeks before first frost, harvested the following summer.</p>
+    <p class="muted">Free forever on this device. A future cloud-sync tier (if built) would never lock existing local data — that's the point of HarvestOS.</p>
+  </section>
+</main>
+<footer>
+  <span><strong>HarvestOS</strong> — your garden, your data.</span>
+  <span>Local-first · No account · Export anytime</span>
+  <span>© <span id="year"></span> HarvestOS</span>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
