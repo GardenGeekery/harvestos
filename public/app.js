@@ -1,6 +1,6 @@
 /* HarvestOS frontend. All garden data lives in localStorage on this device. */
 import { CROPS } from "/crops.js";
-import { ZONES, sowWindow, indoorWindow, plantingStatus, cropsForMonth, monthName, fmt, addDays } from "/logic.js";
+import { ZONES, sowWindow, indoorWindow, plantingStatus, cropsForMonth, monthName, fmt, addDays, successionDate, rotationConflict, frostRiskDays } from "/logic.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -10,6 +10,15 @@ const store = {
 let zone = Number(store.get("hos-zone", 6));
 if (!ZONES.includes(zone)) zone = 6;
 let garden = store.get("hos-garden", { plantings: [], harvests: [] });
+let seeds = store.get("hos-seeds", []);
+function frostOpts() {
+  const o = store.get("hos-frost", {});
+  const ov = {};
+  if (o.last) ov.last = o.last;
+  if (o.first) ov.first = o.first;
+  return Object.keys(ov).length ? { frostOverride: ov } : {};
+}
+function saveSeeds() { store.set("hos-seeds", seeds); }
 const cropById = Object.fromEntries(CROPS.map((c) => [c.id, c]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -41,7 +50,7 @@ $("zoneSelect").addEventListener("change", (e) => {
 /* ---------- This week / plant now ---------- */
 function renderNow() {
   const now = new Date();
-  const { sow, indoor } = cropsForMonth(CROPS, zone, now.getFullYear(), now.getMonth());
+  const { sow, indoor } = cropsForMonth(CROPS, zone, now.getFullYear(), now.getMonth(), frostOpts());
   const sowNow = $("sowNow");
   sowNow.textContent = "";
   $("nowTitle").textContent = `Plant now — ${monthName(now.getMonth())}, zone ${zone}`;
@@ -88,7 +97,7 @@ function renderCalendar() {
   const year = new Date().getFullYear();
   const nowM = new Date().getMonth();
   for (let m = 0; m < 12; m++) {
-    const { sow, indoor } = cropsForMonth(CROPS, zone, year, m);
+    const { sow, indoor } = cropsForMonth(CROPS, zone, year, m, frostOpts());
     const card = el("article", "month-card" + (m === nowM ? " current" : ""));
     const h = el("h3", null, monthName(m) + (m === nowM ? " · now" : ""));
     card.append(h);
@@ -112,6 +121,9 @@ function renderCalendar() {
 /* ---------- Plantings ---------- */
 function addPlanting(cropId, datePlanted, bed) {
   garden.plantings.push({ id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cropId, datePlanted, bed: bed || "", notes: "" });
+  // Use one seed unit when inventory has stock for this crop.
+  const inv = seeds.find((s) => s.cropId === cropId && s.qty > 0);
+  if (inv) { inv.qty -= 1; saveSeeds(); }
   save();
   renderAll();
 }
@@ -137,6 +149,20 @@ function renderPlantings() {
     card.append(head);
     card.append(el("p", "muted", `Planted ${fmt(new Date(p.datePlanted + "T12:00:00"))} · ${st.detail}`));
     card.append(el("p", "muted small", `${crop.sun} · spacing ${crop.spacing}${crop.perennialNote ? " · " + crop.perennialNote : ""}`));
+    const succ = successionDate(p, crop);
+    if (succ) card.append(el("p", "tip-line", `Succession: sow the next batch around ${fmt(succ)}.`));
+    const comp = (crop.companions || []).map((id) => cropById[id]?.name).filter(Boolean);
+    if (comp.length) card.append(el("p", "tip-line", `Companion-friendly: ${comp.join(", ")}.`));
+    const anti = (crop.antagonists || []).map((id) => cropById[id]?.name).filter(Boolean);
+    if (anti.length) card.append(el("p", "tip-line", `Keep apart from: ${anti.join(", ")}.`));
+    const rot = rotationConflict(garden.plantings, (id) => cropById[id], { ...p, family: crop.family });
+    if (rot) {
+      const pill = el("span", "pill pill-rot", "Rotation note");
+      const note = el("p", "tip-line", `${rot.crop.name} (same ${crop.family} family) grew in “${p.bed}” ${rot.daysBefore} days ago. Many growers rotate families yearly to break soil-pest cycles.`);
+      const row = el("div", "planting-head");
+      row.append(pill);
+      card.append(row, note);
+    }
 
     const harvests = garden.harvests.filter((h) => h.plantingId === p.id);
     if (harvests.length) {
@@ -244,7 +270,186 @@ function renderAll() {
   renderNow();
   renderCalendar();
   renderPlantings();
+  renderSeeds();
+  renderCropRef();
 }
 $("year").textContent = new Date().getFullYear();
 renderAddForm();
 renderAll();
+/* HarvestOS S24: frost overrides, seed inventory, crop reference, weather. */
+function initFrostOverrides() {
+  const saved = store.get("hos-frost", {});
+  const lastEl = $("frostLast"), firstEl = $("frostFirst"), note = $("frostNote");
+  if (saved.last) lastEl.value = saved.last;
+  if (saved.first) firstEl.value = saved.first;
+  const valid = (v) => /^$|^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v.trim());
+  $("frostSave").addEventListener("click", () => {
+    const last = lastEl.value.trim(), first = firstEl.value.trim();
+    if (!valid(last) || !valid(first)) { note.textContent = "Use MM-DD format (e.g. 04-15)."; return; }
+    const o = {};
+    if (last) o.last = last;
+    if (first) o.first = first;
+    store.set("hos-frost", o);
+    note.textContent = "Frost dates saved â€” calendar updated.";
+    renderAll();
+  });
+  $("frostReset").addEventListener("click", () => {
+    store.set("hos-frost", {});
+    lastEl.value = ""; firstEl.value = "";
+    note.textContent = "Reset to zone averages.";
+    renderAll();
+  });
+}
+
+function renderSeeds() {
+  const list = $("seedsList");
+  if (!list) return;
+  list.textContent = "";
+  $("seedsEmpty").hidden = seeds.length > 0;
+  const today = todayISO();
+  const sorted = [...seeds].sort((a, b) => (cropById[a.cropId]?.name || "").localeCompare(cropById[b.cropId]?.name || ""));
+  for (const s of sorted) {
+    const crop = cropById[s.cropId];
+    if (!crop) continue;
+    const card = el("article", "planting-card");
+    const head = el("div", "planting-head");
+    head.append(el("h3", null, crop.name));
+    const flags = [];
+    if (s.qty <= 0) flags.push(el("span", "pill pill-past", "Out of stock"));
+    if (s.expiry && s.expiry < today) flags.push(el("span", "pill pill-rot", "Sow-by passed " + fmt(new Date(s.expiry + "T12:00:00"))));
+    else if (s.expiry && s.expiry.slice(0, 7) >= today.slice(0, 7) && s.expiry <= today.slice(0, 4) + "-12-31") {
+      const days = Math.round((new Date(s.expiry) - new Date(today)) / 86400000);
+      if (days >= 0 && days <= 60) flags.push(el("span", "pill pill-rot", `Use within ${days}d`));
+    }
+    head.append(...flags);
+    card.append(head);
+    card.append(el("p", "muted", `${s.qty} unit(s) on hand${s.expiry ? " Â· sow by " + fmt(new Date(s.expiry + "T12:00:00")) : ""}`));
+    const actions = el("div", "planting-actions");
+    const minus = el("button", "mini", "âˆ’1"); minus.type = "button";
+    minus.addEventListener("click", () => { s.qty = Math.max(0, s.qty - 1); saveSeeds(); renderSeeds(); });
+    const plus = el("button", "mini", "+1"); plus.type = "button";
+    plus.addEventListener("click", () => { s.qty += 1; saveSeeds(); renderSeeds(); });
+    const del = el("button", "mini danger", "Remove"); del.type = "button";
+    del.addEventListener("click", () => { seeds = seeds.filter((x) => x.id !== s.id); saveSeeds(); renderSeeds(); });
+    actions.append(minus, plus, del);
+    card.append(actions);
+    list.append(card);
+  }
+}
+function initSeeds() {
+  const sel = $("seedCrop");
+  if (!sel) return;
+  sel.textContent = "";
+  for (const c of [...CROPS].sort((a, b) => a.name.localeCompare(b.name))) {
+    const o = el("option", null, c.name);
+    o.value = c.id;
+    sel.append(o);
+  }
+  $("seedForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const cropId = sel.value;
+    const qty = Math.max(0, Number($("seedQty").value) || 0);
+    const expiry = $("seedExpiry").value || "";
+    const existing = seeds.find((s) => s.cropId === cropId && s.expiry === expiry);
+    if (existing) existing.qty += qty;
+    else seeds.push({ id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cropId, qty, expiry });
+    saveSeeds();
+    renderSeeds();
+    $("seedQty").value = "1";
+    $("seedExpiry").value = "";
+  });
+}
+
+function renderCropRef() {
+  const grid = $("cropRef");
+  if (!grid) return;
+  grid.textContent = "";
+  const year = new Date().getFullYear();
+  const sorted = [...CROPS].sort((a, b) => a.name.localeCompare(b.name));
+  for (const crop of sorted) {
+    const card = el("article", "month-card");
+    card.append(el("h3", null, crop.name));
+    const meta = el("p", "muted small", `${crop.family || ""} Â· ${crop.sun} Â· spacing ${crop.spacing}`);
+    card.append(meta);
+    try {
+      const [s, e] = sowWindow(crop, zone, year, frostOpts());
+      card.append(el("p", "small", `Sow window ${year}: ${fmt(s)} â€“ ${fmt(e)}`));
+    } catch {}
+    const comp = (crop.companions || []).map((id) => cropById[id]?.name).filter(Boolean);
+    if (comp.length) card.append(el("p", "small", `Companions: ${comp.join(", ")}`));
+    const anti = (crop.antagonists || []).map((id) => cropById[id]?.name).filter(Boolean);
+    if (anti.length) card.append(el("p", "small", `Avoid near: ${anti.join(", ")}`));
+    if (crop.successionDays) card.append(el("p", "small", `Succession every ~${crop.successionDays} days`));
+    card.append(el("p", "small muted", `Germination ${crop.germDays[0]}â€“${crop.germDays[1]}d Â· harvest ${crop.harvestDays[0]}â€“${crop.harvestDays[1]}d`));
+    grid.append(card);
+  }
+}
+
+async function loadWeather(lat, lon) {
+  const status = $("weatherStatus");
+  status.textContent = "Fetching forecastâ€¦";
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=7`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Weather service unavailable.");
+  const j = await r.json();
+  const days = (j.daily?.time || []).map((t, i) => ({
+    date: t,
+    min: j.daily.temperature_2m_min?.[i],
+    max: j.daily.temperature_2m_max?.[i],
+    precip: j.daily.precipitation_probability_max?.[i],
+  }));
+  store.set("hos-weather", { at: new Date().toISOString(), lat, lon, days });
+  renderWeather(days, true);
+}
+function renderWeather(days, fresh) {
+  const grid = $("weatherGrid");
+  const status = $("weatherStatus");
+  grid.textContent = "";
+  const risk = frostRiskDays(days.map((d) => d.min));
+  const hasTender = garden.plantings.some((p) => cropById[p.cropId]?.tender);
+  if (risk.length && hasTender) {
+    status.textContent = `Frost risk (${risk.length} night${risk.length > 1 ? "s" : ""} â‰¤2Â°C in next 7 days) â€” protect tender crops (tomato, pepper, cucumberâ€¦).`;
+    status.className = "seed-flag-soon";
+  } else if (risk.length) {
+    status.textContent = `Frost possible on ${risk.length} upcoming night${risk.length > 1 ? "s" : ""} (â‰¤2Â°C). No tender crops currently planted.`;
+    status.className = "";
+  } else {
+    status.textContent = fresh ? "No frost risk in the next 7 days." : "";
+    status.className = "";
+  }
+  for (const d of days) {
+    const card = el("article", "month-card wx-card");
+    const date = new Date(d.date + "T12:00:00");
+    card.append(el("p", "wx-day", date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })));
+    card.append(el("p", "wx-temp", `${Math.round(d.min)}Â° â€“ ${Math.round(d.max)}Â°C`));
+    card.append(el("p", "muted small", d.precip == null ? "Rain â€”" : `Rain ${Math.round(d.precip)}%`));
+    if (Number.isFinite(d.min) && d.min <= 2) card.append(el("p", "small seed-flag-soon", "Frost risk"));
+    grid.append(card);
+  }
+}
+function initWeather() {
+  const btn = $("weatherBtn");
+  if (!btn) return;
+  const cached = store.get("hos-weather", null);
+  if (cached?.days?.length) renderWeather(cached.days, false);
+  btn.addEventListener("click", () => {
+    if (!("geolocation" in navigator)) { $("weatherStatus").textContent = "This browser has no geolocation â€” type coordinates above instead."; return; }
+    $("weatherStatus").textContent = "Asking your browser for locationâ€¦";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { loadWeather(pos.coords.latitude, pos.coords.longitude).catch(() => { $("weatherStatus").textContent = "Forecast failed â€” check connection and retry."; }); },
+      () => { $("weatherStatus").textContent = "Location permission denied â€” type coordinates above instead."; },
+      { timeout: 10000 }
+    );
+  });
+  $("weatherManualBtn").addEventListener("click", () => {
+    const lat = Number($("wxLat").value), lon = Number($("wxLon").value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) { $("weatherStatus").textContent = "Enter valid latitude and longitude."; return; }
+    loadWeather(lat, lon).catch(() => { $("weatherStatus").textContent = "Forecast failed â€” check coordinates and connection."; });
+  });
+}
+
+initFrostOverrides();
+initSeeds();
+initWeather();
+$("printBtn").addEventListener("click", () => window.print());
+

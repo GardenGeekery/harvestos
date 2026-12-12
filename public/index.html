@@ -21,7 +21,7 @@
 <header class="site-header">
   <a class="brand" href="#top" aria-label="HarvestOS home"><span class="brand-mark" aria-hidden="true">H</span>Harvest<span class="brand-accent">OS</span></a>
   <nav aria-label="Main navigation">
-    <a href="#now">Plant now</a><a href="#calendar">Calendar</a><a href="#garden">My garden</a><a href="#crops">Crops</a>
+    <a href="#now">Plant now</a><a href="#calendar">Calendar</a><a href="#garden">My garden</a><a href="#seeds">Seeds</a><a href="#weather">Weather</a><a href="#crops">Crops</a>
   </nav>
 </header>
 <main id="main">
@@ -33,6 +33,16 @@
       <label for="zoneSelect">Your USDA hardiness zone</label>
       <select id="zoneSelect" aria-label="USDA hardiness zone"></select>
       <span class="hint">Not sure? <a href="https://planthardiness.ars.usda.gov/" target="_blank" rel="noopener">USDA zone map ↗</a></span>
+    </div>
+    <div class="zone-row frost-row">
+      <span class="hint">Colder/warmer microclimate? Override frost dates (MM-DD):</span>
+      <label for="frostLast">Last frost</label>
+      <input id="frostLast" type="text" inputmode="numeric" placeholder="04-01" maxlength="5" size="6" aria-label="Your average last frost date, month-day">
+      <label for="frostFirst">First frost</label>
+      <input id="frostFirst" type="text" inputmode="numeric" placeholder="10-25" maxlength="5" size="6" aria-label="Your average first frost date, month-day">
+      <button type="button" id="frostSave" class="mini">Save frost dates</button>
+      <button type="button" id="frostReset" class="mini">Reset to zone averages</button>
+      <span id="frostNote" role="status" aria-live="polite" class="hint"></span>
     </div>
   </section>
 
@@ -63,6 +73,7 @@
     <p id="gardenEmpty" class="muted">Nothing planted yet. Add your first crop above — or tap a “plant now” chip. Germination and harvest windows will be estimated from typical days-to-harvest.</p>
     <div id="plantingsList" class="plantings"></div>
     <div class="data-tools">
+      <button type="button" id="printBtn" class="tool-btn">Print season plan</button>
       <button type="button" id="exportBtn" class="tool-btn">Export my garden (JSON)</button>
       <label class="tool-btn file-label" for="importFile">Import garden file</label>
       <input id="importFile" type="file" accept="application/json,.json" hidden>
@@ -77,8 +88,46 @@
     <div id="calendarGrid" class="calendar-grid"></div>
   </section>
 
+  <section id="seeds" class="section">
+    <h2>Seed inventory</h2>
+    <p class="muted">Track packets on hand. Adding a planting from the form or a “plant now” chip uses one seed unit when stock exists. Expiry dates are packet sow-by dates — old seed still germinates sometimes, just slower.</p>
+    <form id="seedForm" class="add-form">
+      <div>
+        <label for="seedCrop">Crop</label>
+        <select id="seedCrop" required></select>
+      </div>
+      <div>
+        <label for="seedQty">Packets / units</label>
+        <input id="seedQty" type="number" min="0" step="1" value="1" required>
+      </div>
+      <div>
+        <label for="seedExpiry">Sow-by date <span class="muted">(optional)</span></label>
+        <input id="seedExpiry" type="date">
+      </div>
+      <button type="submit">Add seeds</button>
+    </form>
+    <div id="seedsList" class="plantings" aria-live="polite"></div>
+    <p id="seedsEmpty" class="muted">No seed inventory yet.</p>
+  </section>
+
+  <section id="weather" class="section">
+    <h2>7-day forecast</h2>
+    <p class="muted">Opt-in: uses your browser location (or coordinates you type) against Open-Meteo, a free no-key weather service. Your garden data never leaves this device; only the coordinates go to the weather provider when you press the button.</p>
+    <div class="zone-row">
+      <button type="button" id="weatherBtn" class="mini">Get forecast for my location</button>
+      <label for="wxLat">Lat</label><input id="wxLat" type="number" step="0.0001" placeholder="51.5" size="7">
+      <label for="wxLon">Lon</label><input id="wxLon" type="number" step="0.0001" placeholder="-0.12" size="7">
+      <button type="button" id="weatherManualBtn" class="mini">Load forecast</button>
+    </div>
+    <p id="weatherStatus" role="status" aria-live="polite" class="muted"></p>
+    <div id="weatherGrid" class="calendar-grid"></div>
+  </section>
+
   <section id="crops" class="section">
-    <h2>How estimates work</h2>
+    <h2>Crop reference</h2>
+    <p class="muted">All 41 crops in the planner dataset, with your zone's sowing window this year, plant family (for rotation), and companions/antagonists. Windows are frost-derived estimates.</p>
+    <div id="cropRef" class="calendar-grid"></div>
+    <h2 style="margin-top:44px">How estimates work</h2>
     <p>Each crop carries a sowing window relative to average last frost (e.g. “2 weeks after last frost”), germination days, and days-to-harvest ranges from standard seed-packet practice. Your zone's frost anchors convert those into real dates. Garlic is the exception: planted in autumn, weeks before first frost, harvested the following summer.</p>
     <p class="muted">Free forever on this device. A future cloud-sync tier (if built) would never lock existing local data — that's the point of HarvestOS.</p>
   </section>

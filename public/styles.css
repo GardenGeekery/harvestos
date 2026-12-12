@@ -55,4 +55,9 @@ select,input[type="date"],input[type="number"],input[type="text"]{font:inherit;p
 .cal-list{margin:0;padding-left:18px;font-size:14px}
 footer{max-width:1080px;margin:auto;padding:32px 24px 56px;border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:13px}
 @media(max-width:640px){.add-form{flex-direction:column;align-items:stretch}.add-form button{width:100%}.harvest-form>*{flex:1 1 40%}}
-@media print{.site-header,nav,.data-tools,.add-form,.planting-actions,.harvest-form{display:none!important}body{background:#fff}}
+.pill-rot{background:var(--amber-bg);color:var(--amber)}
+.tip-line{font-size:13px;color:var(--muted)}
+.seed-flag-out{color:var(--red);font-weight:700}.seed-flag-soon{color:var(--amber);font-weight:700}
+.frost-row{margin-top:10px}
+.wx-card{text-align:center}.wx-day{font-weight:800}.wx-temp{font-size:15px}
+@media print{.site-header,nav,.data-tools,.add-form,.planting-actions,.harvest-form,.zone-row,#weather{display:none!important}body{background:#fff}.month-card,.planting-card{break-inside:avoid}.section{border-top:1px solid #999}}
