@@ -212,6 +212,18 @@ function renderPlantings() {
       save();
       renderAll();
     });
+    const notesBox = el("div", "planting-notes");
+    const notesTa = el("textarea");
+    notesTa.value = p.notes || "";
+    notesTa.placeholder = "Journal note (variety, weather, what worked…)";
+    notesTa.rows = 2;
+    notesTa.setAttribute("aria-label", `Journal note for ${crop.name}`);
+    const notesBtn = el("button", "mini", "Save note");
+    notesBtn.type = "button";
+    notesBtn.addEventListener("click", () => { p.notes = notesTa.value.trim(); save(); notesBtn.textContent = "Saved ✓"; setTimeout(() => { notesBtn.textContent = "Save note"; }, 1600); });
+    notesBox.append(notesTa, notesBtn);
+    if (p.notes) card.append(el("p", "tip-line", `Note: ${p.notes}`));
+    card.append(notesBox);
     card.append(form);
     list.append(card);
   }
@@ -235,9 +247,17 @@ $("addForm").addEventListener("submit", (e) => {
   addPlanting(cropId, date, $("newBed").value.trim());
 });
 
-/* ---------- Export / import ---------- */
+/* ---------- Export / import (lossless v2; v1 files still import) ---------- */
+function validMD(v) {
+  const m = /^(\d{2})-(\d{2})$/.exec(String(v || "").trim());
+  if (!m) return false;
+  const month = Number(m[1]); const day = Number(m[2]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const maxDay = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  return day <= maxDay;
+}
 $("exportBtn").addEventListener("click", () => {
-  const data = { exportedAt: new Date().toISOString(), zone, garden };
+  const data = { version: 2, exportedAt: new Date().toISOString(), zone, garden, seeds, frost: store.get("hos-frost", {}) };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = el("a");
@@ -254,11 +274,37 @@ $("importFile").addEventListener("change", async (e) => {
   try {
     const data = JSON.parse(await file.text());
     if (!data || !Array.isArray(data.garden?.plantings)) throw new Error("bad file");
-    garden = { plantings: data.garden.plantings, harvests: Array.isArray(data.garden.harvests) ? data.garden.harvests : [] };
+    const kept = [];
+    let skipped = 0;
+    for (const p of data.garden.plantings) {
+      if (p && typeof p === "object" && cropById[p.cropId] && typeof p.datePlanted === "string" && p.id) {
+        kept.push({ id: String(p.id), cropId: p.cropId, datePlanted: p.datePlanted, bed: String(p.bed || ""), notes: String(p.notes || "") });
+      } else skipped++;
+    }
+    const keptIds = new Set(kept.map((p) => p.id));
+    const harvestsIn = Array.isArray(data.garden.harvests) ? data.garden.harvests : [];
+    const keptHarvests = harvestsIn.filter((h) => h && keptIds.has(h.plantingId) && Number.isFinite(Number(h.amount)));
+    garden = { plantings: kept, harvests: keptHarvests };
     if (ZONES.includes(data.zone)) { zone = data.zone; store.set("hos-zone", zone); }
+    const parts = [`Garden imported: ${kept.length} planting(s) kept`];
+    if (skipped) parts.push(`${skipped} skipped (unknown or malformed)`);
+    if (harvestsIn.length - keptHarvests.length) parts.push(`${harvestsIn.length - keptHarvests.length} harvest record(s) skipped`);
+    if (Array.isArray(data.seeds)) {
+      const keptSeeds = data.seeds.filter((s) => s && typeof s === "object" && cropById[s.cropId]);
+      seeds = keptSeeds.map((s) => ({ id: String(s.id || "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), cropId: s.cropId, qty: Math.max(0, Number(s.qty) || 0), ...(typeof s.expiry === "string" && s.expiry ? { expiry: s.expiry } : {}) }));
+      saveSeeds();
+      parts.push(`seeds restored (${seeds.length})`);
+    }
+    if (data.frost && typeof data.frost === "object") {
+      const o = {};
+      if (validMD(data.frost.last)) o.last = data.frost.last;
+      if (validMD(data.frost.first)) o.first = data.frost.first;
+      store.set("hos-frost", o);
+      parts.push("frost dates restored");
+    }
     save();
     renderAll();
-    $("importNote").textContent = "Garden imported.";
+    $("importNote").textContent = parts.join("; ") + ".";
   } catch {
     $("importNote").textContent = "That file doesn't look like a HarvestOS export.";
   }
@@ -282,7 +328,7 @@ function initFrostOverrides() {
   const lastEl = $("frostLast"), firstEl = $("frostFirst"), note = $("frostNote");
   if (saved.last) lastEl.value = saved.last;
   if (saved.first) firstEl.value = saved.first;
-  const valid = (v) => /^$|^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v.trim());
+  const valid = (v) => v.trim() === "" || validMD(v.trim());
   $("frostSave").addEventListener("click", () => {
     const last = lastEl.value.trim(), first = firstEl.value.trim();
     if (!valid(last) || !valid(first)) { note.textContent = "Use MM-DD format (e.g. 04-15)."; return; }
