@@ -322,6 +322,13 @@ function renderAll() {
 $("year").textContent = new Date().getFullYear();
 renderAddForm();
 renderAll();
+// Deep link from Garden Geekery plant pages: ?crop=<id> preselects that crop
+// in the add-planting form (validated against the known crop list).
+const cropParam = new URLSearchParams(location.search).get("crop");
+if (cropParam && cropById[cropParam]) {
+  const sel = $("newCrop");
+  if (sel) { sel.value = cropParam; sel.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
 /* HarvestOS S24: frost overrides, seed inventory, crop reference, weather. */
 function initFrostOverrides() {
   const saved = store.get("hos-frost", {});
