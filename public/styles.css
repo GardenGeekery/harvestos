@@ -60,4 +60,5 @@ footer{max-width:1080px;margin:auto;padding:32px 24px 56px;border-top:1px solid 
 .seed-flag-out{color:var(--red);font-weight:700}.seed-flag-soon{color:var(--amber);font-weight:700}
 .frost-row{margin-top:10px}
 .wx-card{text-align:center}.wx-day{font-weight:800}.wx-temp{font-size:15px}
-@media print{.site-header,nav,.data-tools,.add-form,.planting-actions,.harvest-form,.zone-row,#weather{display:none!important}body{background:#fff}.month-card,.planting-card{break-inside:avoid}.section{border-top:1px solid #999}}
+.print-summary{display:none}
+@media print{.site-header,nav,.data-tools,.add-form,.planting-actions,.harvest-form,.zone-row,#weather,#top,#now,#crops,.skip{display:none!important}.print-summary{display:block;border:1px solid #999;padding:12px 14px;margin-bottom:14px;line-height:1.5}body{background:#fff;color:#000}.month-card,.planting-card{break-inside:avoid}.section{border-top:1px solid #999}footer{border-top:1px solid #999}}

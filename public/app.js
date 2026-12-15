@@ -1,6 +1,6 @@
 /* HarvestOS frontend. All garden data lives in localStorage on this device. */
 import { CROPS } from "/crops.js";
-import { ZONES, sowWindow, indoorWindow, plantingStatus, cropsForMonth, monthName, fmt, addDays, successionDate, rotationConflict, frostRiskDays } from "/logic.js";
+import { ZONES, LAST_FROST, FIRST_FROST, frostDate, sowWindow, indoorWindow, plantingStatus, cropsForMonth, monthName, fmt, addDays, successionDate, rotationConflict, frostRiskDays } from "/logic.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -504,5 +504,29 @@ function initWeather() {
 initFrostOverrides();
 initSeeds();
 initWeather();
-$("printBtn").addEventListener("click", () => window.print());
+
+/* Printable season plan: a summary header (print-only) with the frost dates
+   actually in effect, followed by the garden, calendar, and seed sections
+   (see @media print in styles.css). Filled from live state at print time so
+   Ctrl+P gets the same summary as the button. */
+function fillPrintSummary() {
+  const box = $("printSummary");
+  if (!box) return;
+  const year = new Date().getFullYear();
+  const ov = frostOpts().frostOverride || {};
+  const last = frostDate(zone, year, LAST_FROST, ov.last);
+  const first = frostDate(zone, year, FIRST_FROST, ov.first);
+  box.textContent = "";
+  const h = el("div", null, "HarvestOS — Season plan");
+  h.style.fontSize = "18px"; h.style.fontWeight = "700";
+  const line = (t) => el("div", null, t);
+  const distinctCrops = new Set(garden.plantings.map((p) => p.cropId)).size;
+  const seedUnits = seeds.reduce((n, s) => n + (Number(s.qty) || 0), 0);
+  box.append(h,
+    line(`USDA zone ${zone} · Last frost ${fmt(last)} · First frost ${fmt(first)}${ov.last || ov.first ? " (your frost overrides applied)" : " (zone averages)"}`),
+    line(`${garden.plantings.length} planting(s) across ${distinctCrops} crop(s) · ${seedUnits} seed unit(s) on hand · Printed ${fmt(new Date())}`),
+    line("Planning estimates from frost averages and typical crop timing — your microclimate wins. Data lives only on this device; export a JSON backup regularly."));
+}
+$("printBtn").addEventListener("click", () => { fillPrintSummary(); window.print(); });
+window.addEventListener("beforeprint", fillPrintSummary);
 
